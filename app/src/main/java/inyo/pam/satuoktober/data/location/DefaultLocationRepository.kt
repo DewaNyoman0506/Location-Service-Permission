@@ -1,0 +1,47 @@
+package inyo.pam.satuoktober.data.location
+
+import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
+import androidx.core.content.ContextCompat
+import com.google.android.gms.location.FusedLocationProviderClient
+import com.google.android.gms.location.Priority
+import kotlinx.coroutines.tasks.await
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+class DefaultLocationRepository(
+    private val context: Context,
+    private val client: FusedLocationProviderClient
+) : LocationRepository {
+    override suspend fun getCurrentLocation(): Result<DeviceLocation> = runCatching {
+        val fineGranted = ContextCompat.checkSelfPermission(
+            context, Manifest.permission.ACCESS_FINE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+        val coarseGranted = ContextCompat.checkSelfPermission(
+            context, Manifest.permission.ACCESS_COARSE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+        check(fineGranted || coarseGranted) { "Location permission belum diberikan" }
+
+        val priority = if (fineGranted) {
+            Priority.PRIORITY_HIGH_ACCURACY
+        } else {
+            Priority.PRIORITY_BALANCED_POWER_ACCURACY
+        }
+
+        val location = client.getCurrentLocation(priority, null).await()
+            ?: error("Lokasi belum tersedia")
+
+        val accessType = if (fineGranted) "Precise" else "Approximate"
+        val timeFormatted = SimpleDateFormat("dd MMM yyyy, HH:mm:ss", Locale.getDefault()).format(Date(location.time))
+
+        DeviceLocation(
+            latitude = location.latitude,
+            longitude = location.longitude,
+            accuracy = location.accuracy,
+            accessType = accessType,
+            timestamp = timeFormatted
+        )
+    }
+}

@@ -1,0 +1,10 @@
+package inyo.pam.satuoktober.ui.location
+
+import inyo.pam.satuoktober.data.location.DeviceLocation
+
+sealed interface LocationUiState {
+    data object Idle : LocationUiState
+    data object Loading : LocationUiState
+    data class Success(val location: DeviceLocation) : LocationUiState
+    data class Error(val message: String) : LocationUiState
+}
